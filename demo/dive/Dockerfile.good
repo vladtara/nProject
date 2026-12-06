@@ -1,0 +1,5 @@
+FROM alpine:3.22
+RUN dd if=/dev/urandom of=/tmp/build-cache bs=1M count=32 \
+    && rm /tmp/build-cache \
+    && printf 'Hello from the Dive demo\n' > /message.txt
+CMD ["cat", "/message.txt"]
