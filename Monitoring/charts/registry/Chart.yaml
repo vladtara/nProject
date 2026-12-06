@@ -1,0 +1,5 @@
+apiVersion: v2
+name: monitoring-registry
+description: Persistent image registry reachable from the Codespace and kind
+type: application
+version: 0.1.0

@@ -1,0 +1,43 @@
+# Create or resume the dedicated Codespace and copy the prepared lab files.
+codespace:
+    bash ../.docs/scripts/2026-12-06-monitoring-codespace.sh prepare
+
+# Install pinned tools inside the dedicated Codespace.
+tools:
+    bash ../.docs/scripts/2026-12-06-monitoring-tools.sh
+
+# Create kind through OpenTofu, then install the Helm-managed base services.
+up:
+    bash ../.docs/scripts/2026-12-06-monitoring-stack.sh up
+
+# Show cluster, Helm release, persistent volume, and HTTP readiness.
+verify:
+    bash ../.docs/scripts/2026-12-06-monitoring-stack.sh verify
+
+# Start private local forwards for the Argo CD and Uptime Kuma interfaces.
+access:
+    bash ../.docs/scripts/2026-12-06-monitoring-stack.sh access
+
+# Deploy the base stack remotely after Codespace preparation.
+deploy:
+    bash ../.docs/scripts/2026-12-06-monitoring-codespace.sh deploy
+
+# Verify remotely, register private UI ports, and collect bootstrap evidence.
+interfaces:
+    bash ../.docs/scripts/2026-12-06-monitoring-access.sh
+
+# Check OpenTofu formatting, validation, and absence of infrastructure drift.
+validate:
+    bash ../.docs/scripts/2026-12-06-monitoring-stack.sh check
+
+# Build and push a small image, then pull it through kind's registry mapping.
+registry-test:
+    bash ../.docs/scripts/2026-12-06-monitoring-registry-test.sh
+
+# Check local shell and Rune syntax without creating resources.
+check:
+    bash -n ../.docs/scripts/2026-12-06-monitoring-codespace.sh
+    bash -n ../.docs/scripts/2026-12-06-monitoring-tools.sh
+    bash -n ../.docs/scripts/2026-12-06-monitoring-stack.sh
+    bash -n ../.docs/scripts/2026-12-06-monitoring-access.sh
+    bash -n ../.docs/scripts/2026-12-06-monitoring-registry-test.sh

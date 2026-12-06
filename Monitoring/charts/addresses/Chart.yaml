@@ -1,0 +1,5 @@
+apiVersion: v2
+name: monitoring-addresses
+description: MetalLB addresses for the Codespace kind network
+type: application
+version: 0.1.0

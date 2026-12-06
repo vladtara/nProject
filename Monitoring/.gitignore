@@ -1,0 +1,8 @@
+/.state/
+/.tools/
+/.rune/
+**/.terraform/
+**/*.tfstate
+**/*.tfstate.*
+**/*.tfplan
+**/crash.log

@@ -1,0 +1,26 @@
+2026-12-06T21:34:37Z
+NAME                       STATUS   ROLES           AGE     VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                       KERNEL-VERSION             CONTAINER-RUNTIME
+monitoring-control-plane   Ready    control-plane   4m44s   v1.36.4   172.18.0.2    <none>        Debian GNU/Linux 13 (trixie)   6.8.0-1070-azure (amd64)   containerd://2.3.4
+NAME                	NAMESPACE     	REVISION	UPDATED                                	STATUS  	CHART                       	APP VERSION
+argocd              	argocd        	1       	2026-12-06 21:30:24.457901424 +0000 UTC	deployed	argo-cd-10.20.4             	v3.6.4
+metallb             	metallb-system	1       	2026-12-06 21:30:23.351779329 +0000 UTC	deployed	metallb-0.16.2              	v0.16.2
+monitoring-addresses	metallb-system	1       	2026-12-06 21:30:43.137514057 +0000 UTC	deployed	monitoring-addresses-0.1.0
+registry            	registry      	1       	2026-12-06 21:30:23.276234634 +0000 UTC	deployed	monitoring-registry-0.1.0
+uptime-kuma         	monitoring    	1       	2026-12-06 21:30:22.724254313 +0000 UTC	deployed	monitoring-uptime-kuma-0.1.0	2.5.13
+deployment "registry" successfully rolled out
+deployment "uptime-kuma" successfully rolled out
+deployment "argocd-server" successfully rolled out
+deployment "argocd-repo-server" successfully rolled out
+partitioned roll out complete: 1 new pods have been updated...
+deployment "metallb-controller" successfully rolled out
+daemon set "metallb-speaker" successfully rolled out
+persistentvolumeclaim/registry-data condition met
+persistentvolumeclaim/uptime-kuma-data condition met
+NAME                                  AUTO ASSIGN   AVOID BUGGY IPS   ADDRESSES
+ipaddresspool.metallb.io/monitoring   true          false             ["172.18.255.223-172.18.255.238"]
+
+NAME                                    IPADDRESSPOOLS   IPADDRESSPOOL SELECTORS   INTERFACES
+l2advertisement.metallb.io/monitoring   ["monitoring"]
+Argo CD: http://127.0.0.1:8080
+Uptime Kuma: http://127.0.0.1:3001
+Base stack checks passed. Application rollout and Keyword monitors are separate steps.

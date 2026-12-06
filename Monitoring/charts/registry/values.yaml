@@ -1,0 +1,2 @@
+image: registry:3.0.0
+storage: 5Gi

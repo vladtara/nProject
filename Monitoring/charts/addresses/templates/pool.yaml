@@ -1,0 +1,15 @@
+apiVersion: metallb.io/v1beta1
+kind: IPAddressPool
+metadata:
+  name: monitoring
+spec:
+  addresses:
+    {{- toYaml (required "Set a free kind network address range" .Values.addresses) | nindent 4 }}
+---
+apiVersion: metallb.io/v1beta1
+kind: L2Advertisement
+metadata:
+  name: monitoring
+spec:
+  ipAddressPools:
+    - monitoring
