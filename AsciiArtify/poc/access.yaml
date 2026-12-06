@@ -1,0 +1,29 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-cm
+  namespace: argocd
+data:
+  accounts.qa: login
+  users.anonymous.enabled: "false"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-rbac-cm
+  namespace: argocd
+data:
+  policy.default: role:no-access
+  policy.csv: |
+    p, role:qa, applications, get, default/asciiartify-hello, allow
+    p, role:qa, projects, get, default, allow
+    g, qa, role:qa
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-cmd-params-cm
+  namespace: argocd
+data:
+  # Codespaces terminates browser HTTPS; the forwarded backend uses HTTP.
+  server.insecure: "true"
