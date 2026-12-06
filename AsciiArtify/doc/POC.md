@@ -1,6 +1,8 @@
 # AsciiArtify: Argo CD proof of concept
 
-Status: deployment scripts prepared; Codespace creation, deployment and recording have not run. Execution requires approval of the saved scripts under the repository's machine-change rules.
+Status: deployed and verified on 2026-12-06 in Codespace `asciiartify-argocd-poc-9746jp779v6f449`. Both nodes are Ready; Argo CD UI, QA login, anonymous API rejection, Git synchronization and Hello World HTTP checks passed. The port is private, so shared team access has not been tested.
+
+Owner UI: [Argo CD](https://asciiartify-argocd-poc-9746jp779v6f449-8080.app.github.dev). The Codespace must be running. [Execution receipt](evidence/argocd-result.txt), [access details](evidence/argocd-access.txt).
 
 The answer is saved in `AsciiArtify/` in [vladtara/nProject](https://github.com/vladtara/nProject), as requested. The target branch is `main`.
 
@@ -80,20 +82,22 @@ The recording shows the actual output of these checks:
 
 | Check | Required result | Recorded result |
 |---|---|---|
-| Kubernetes nodes | Both nodes Ready | Not run |
-| Argo CD components | Deployments and application controller rolled out | Not run |
-| UI endpoint | Argo CD HTML returned | Not run |
-| Anonymous application API | HTTP 401 or 403 | Not run |
-| QA authentication | Login and sample application read succeed | Not run |
-| GitOps deployment | Application Synced and Healthy, Git revision shown | Not run |
-| Application HTTP | `Hello World from AsciiArtify` | Not run |
-| Shared HTTPS URL, public mode only | Argo CD login page returned externally | Not run |
+| Kubernetes nodes | Both nodes Ready | Passed |
+| Argo CD components | Deployments and application controller rolled out | Passed |
+| UI endpoint | Argo CD HTML returned | Passed through port-forward |
+| Anonymous application API | HTTP 401 or 403 | Passed |
+| QA authentication | Login and sample application read succeed | Passed |
+| GitOps deployment | Application Synced and Healthy, Git revision shown | Passed at `c40848688357d62fcebdc77f03883c852d542a92` |
+| Application HTTP | `Hello World from AsciiArtify` | Passed |
+| Shared HTTPS URL, public mode only | Argo CD login page returned externally | Not tested; private visibility selected |
 
 The setup uses the official installation manifest with server-side apply, waits for the workloads, and then applies the Application. Argo CD performs the sample deployment from Git. The script does not deploy the sample directly with `kubectl`. [Installation procedure](https://argo-cd.readthedocs.io/en/stable/getting_started/)
 
 After successful execution, the launcher copies the asciinema recording, GIF and verification receipt into `AsciiArtify/doc/evidence/`. It also writes the instance name, URL and visibility into `argocd-access.txt`. It does not copy passwords, kubeconfigs or tool caches. No upload to asciinema.org is required.
 
-Demo status: pending execution. The GIF will be embedded here after the recording exists and has been checked.
+![Argo CD readiness, login and GitOps checks](evidence/argocd-demo.gif)
+
+[Original asciinema recording](evidence/argocd-demo.cast). This records the live verification after installation, not the installation download progress.
 
 To repeat the checks and recording inside the same Codespace:
 
@@ -105,6 +109,8 @@ bash .docs/scripts/2026-12-06-argocd-remote.sh record
 ## Troubleshooting
 
 If Codespace creation fails, inspect the GitHub CLI error and account quota. Do not remove the saved instance receipt to retry: it prevents duplicate instances.
+
+The executed scripts include fixes found during this run: fixed remote paths use `gh codespace cp -e` for the installed CLI's quoting issue; the bcrypt parser accepts the CLI's `Password:` prompt; the launcher registers port 8080 explicitly without an editor and passes the instance name into SSH commands. [GitHub CLI quoting issue](https://github.com/cli/cli/issues/6148)
 
 If deployment fails, inspect the dedicated cluster from the Codespace terminal:
 
@@ -122,4 +128,4 @@ An unavailable browser URL can mean the Codespace stopped, forwarding exited, or
 
 ## PoC conclusion
 
-The prepared procedure tests whether k3d and Argo CD can provide a GitOps deployment and authenticated UI in a new Codespace. A successful run would support proceeding to the MVP deployment workflow. Deployment, team access and demo evidence remain unverified until the saved scripts are approved and executed.
+The executed checks demonstrate a working k3d cluster, authenticated Argo CD UI and Git-driven sample deployment in a new Codespace. This provides the environment for the MVP workflow. Public or organization-wide team access, production availability and ML performance were not tested.

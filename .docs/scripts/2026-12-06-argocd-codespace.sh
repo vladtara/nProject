@@ -14,7 +14,7 @@ case "$visibility" in
 esac
 
 for tool in gh git tar curl python3; do command -v "$tool" >/dev/null; done
-gh_write() {
+identity() {
   test "$(git config user.name)" = vladtara
   gh auth status >&2
   if [ "$(gh api user --jq .login)" != vladtara ]; then
@@ -22,8 +22,8 @@ gh_write() {
   fi
   gh auth status >&2
   test "$(gh api user --jq .login)" = vladtara
-  gh "$@"
 }
+gh_write() { identity; gh "$@"; }
 mkdir -p "$state" "$repo/AsciiArtify/doc/evidence"
 
 # The receipt makes retries resume this instance instead of creating another one.
@@ -58,16 +58,34 @@ test "$ready" = true
 
 # Copy only reviewed inputs, never local kubeconfigs, credentials or tool caches.
 tar -czf "$state/input.tar.gz" "$remote_script" AsciiArtify/poc
-gh_write codespace cp -c "$codespace" "$state/input.tar.gz" remote:/tmp/asciiartify-argocd-input.tar.gz
+# Fixed remote paths avoid the old gh CLI's quoting bug with SFTP-based scp.
+gh_write codespace cp -e -c "$codespace" "$state/input.tar.gz" remote:/tmp/asciiartify-argocd-input.tar.gz
 gh_write codespace ssh -c "$codespace" -- \
-  'cd /workspaces/nProject && tar -xzf /tmp/asciiartify-argocd-input.tar.gz && bash .docs/scripts/2026-12-06-argocd-remote.sh setup'
+  "cd /workspaces/nProject && tar -xzf /tmp/asciiartify-argocd-input.tar.gz && CODESPACE_NAME=$codespace bash .docs/scripts/2026-12-06-argocd-remote.sh setup"
 
 # Keep the initial deployment private until login and GitOps checks pass.
+if ! gh codespace ports -c "$codespace" --json sourcePort --jq '.[].sourcePort' | grep -qx 8080; then
+  # A headless Codespace has no editor to register listening ports automatically.
+  identity
+  gh codespace ports forward 8080:18082 -c "$codespace" > "$state/tunnel.log" 2>&1 &
+  tunnel_pid=$!
+  trap 'kill "$tunnel_pid" 2>/dev/null || true' EXIT
+  registered=false
+  for attempt in {1..30}; do
+    kill -0 "$tunnel_pid"
+    if curl --fail --silent --max-time 2 http://127.0.0.1:18082/healthz >/dev/null; then
+      registered=true
+      break
+    fi
+    sleep 2
+  done
+  test "$registered" = true
+fi
 gh_write codespace ports visibility 8080:private -c "$codespace"
 gh_write codespace ssh -c "$codespace" -- \
-  'cd /workspaces/nProject && bash .docs/scripts/2026-12-06-argocd-remote.sh record'
+  "cd /workspaces/nProject && CODESPACE_NAME=$codespace bash .docs/scripts/2026-12-06-argocd-remote.sh record"
 for artifact in argocd-demo.cast argocd-demo.gif argocd-result.txt; do
-  gh_write codespace cp -c "$codespace" \
+  gh_write codespace cp -e -c "$codespace" \
     "remote:/workspaces/nProject/AsciiArtify/doc/evidence/$artifact" \
     "$repo/AsciiArtify/doc/evidence/$artifact"
 done

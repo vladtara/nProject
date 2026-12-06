@@ -94,10 +94,11 @@ case "$mode" in
     fi
     if [ -z "$(kubectl -n argocd get secret argocd-secret -o jsonpath='{.data.accounts\.qa\.password}')" ]; then
       python3 - "$state" <<'PY'
-import datetime, json, pathlib, subprocess, sys
+import datetime, json, pathlib, re, subprocess, sys
 state = pathlib.Path(sys.argv[1])
-hashed = subprocess.check_output(['argocd', 'account', 'bcrypt'], input=state.joinpath('qa-password').read_bytes()).decode().strip()
-assert hashed.startswith('$2'), 'Unexpected bcrypt output'
+output = subprocess.check_output(['argocd', 'account', 'bcrypt'], input=state.joinpath('qa-password').read_bytes()).decode().strip()
+hashed = output.removeprefix('Password: ').strip()
+assert re.fullmatch(r'\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}', hashed), 'Unexpected bcrypt output'
 patch = {'stringData': {'accounts.qa.password': hashed, 'accounts.qa.passwordMtime': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}}
 state.joinpath('qa-secret-patch.json').write_text(json.dumps(patch))
 PY
