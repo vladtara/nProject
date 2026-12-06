@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+Usage: kubectl kubeplugin <namespace>
+       bash scripts/kubeplugin <namespace>
+
+Print pod CPU and memory usage as:
+Resource, Namespace, Name, CPU, Memory
+
+Requires kubectl, cluster access, and a working Metrics API.
+Example: kubectl kubeplugin kube-system
+EOF
+}
+
+if [[ $# -eq 1 && ( $1 == --help || $1 == -h ) ]]; then
+  usage
+  exit 0
+fi
+
+if [[ $# -ne 1 ]]; then
+  usage >&2
+  exit 2
+fi
+
+namespace=$1
+if [[ ${#namespace} -gt 63 || ! $namespace =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]]; then
+  printf 'Error: provide a valid Kubernetes namespace.\n' >&2
+  exit 2
+fi
+
+if ! command -v kubectl >/dev/null 2>&1; then
+  printf 'Error: kubectl is not available on PATH.\n' >&2
+  exit 127
+fi
+
+# Capture first so a failed Metrics API request cannot look like an empty report.
+if metrics=$(kubectl top pods --namespace="$namespace" --no-headers); then
+  printf 'Resource, Namespace, Name, CPU, Memory\n'
+else
+  exit "$?"
+fi
+
+while read -r name cpu memory; do
+  [[ -n "$name" ]] || continue
+  printf 'pod, %s, %s, %s, %s\n' "$namespace" "$name" "$cpu" "$memory"
+done <<< "$metrics"

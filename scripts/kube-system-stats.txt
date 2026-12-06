@@ -1,0 +1,4 @@
+Resource, Namespace, Name, CPU, Memory
+pod, kube-system, coredns-85c87b586d-fp59d, 10m, 70Mi
+pod, kube-system, local-path-provisioner-5467cc9b7c-792bt, 9m, 38Mi
+pod, kube-system, traefik-ffdbb68d6-gn8vn, 20m, 71Mi
