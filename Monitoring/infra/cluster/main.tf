@@ -14,9 +14,15 @@ locals {
 
 provider "kind" {}
 
+variable "node_image" {
+  description = "Pinned kind node image for a single control plane hosting MetalLB, registry, Flux, Kuma and version workloads."
+  type        = string
+  default     = "kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed"
+}
+
 resource "kind_cluster" "monitoring" {
   name            = "monitoring"
-  node_image      = "kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed"
+  node_image      = var.node_image
   wait_for_ready  = true
   kubeconfig_path = "${local.state_dir}/kubeconfig"
 

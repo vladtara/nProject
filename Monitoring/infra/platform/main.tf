@@ -43,7 +43,19 @@ resource "helm_release" "addresses" {
   values     = [yamlencode({ addresses = [var.load_balancer_range] })]
 }
 
+variable "enable_argocd" {
+  description = "Retain Argo CD for the original Codespace. The local lab uses Flux."
+  type        = bool
+  default     = true
+}
+
+moved {
+  from = helm_release.argocd
+  to   = helm_release.argocd[0]
+}
+
 resource "helm_release" "argocd" {
+  count            = var.enable_argocd ? 1 : 0
   name             = "argocd"
   repository       = "https://argoproj.github.io/argo-helm"
   chart            = "argo-cd"

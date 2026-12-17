@@ -12,7 +12,7 @@ up:
 
 # Show cluster, Helm release, persistent volume, and HTTP readiness.
 verify:
-    bash ../.docs/scripts/2026-12-06-monitoring-stack.sh verify
+    if [ -f .state/phase ]; then bash scripts/verify.sh; else bash ../.docs/scripts/2026-12-06-monitoring-stack.sh verify; fi
 
 # Start private local forwards for the Argo CD and Uptime Kuma interfaces.
 access:
@@ -34,10 +34,74 @@ validate:
 registry-test:
     bash ../.docs/scripts/2026-12-06-monitoring-registry-test.sh
 
-# Check local shell and Rune syntax without creating resources.
+# Validate scripts and render all four Flux bundles without provisioning.
 check:
+    bash -c 'set -e; for f in scripts/*.sh; do bash -n "$f"; done'
+    node --check scripts/kuma.mjs
+    bash -c 'set -e; for phase in blue prepare canary green; do bash scripts/render.sh "$phase"; done'
+    go vet app/main.go
     bash -n ../.docs/scripts/2026-12-06-monitoring-codespace.sh
     bash -n ../.docs/scripts/2026-12-06-monitoring-tools.sh
     bash -n ../.docs/scripts/2026-12-06-monitoring-stack.sh
     bash -n ../.docs/scripts/2026-12-06-monitoring-access.sh
     bash -n ../.docs/scripts/2026-12-06-monitoring-registry-test.sh
+
+# Install the pinned local OpenTofu if needed.
+local-tools:
+    bash scripts/tofu.sh
+
+# Preview local kind infrastructure.
+plan: local-tools
+    bash scripts/infra.sh plan
+
+# Create or refresh the dedicated local kind node.
+cluster: local-tools
+    bash scripts/infra.sh cluster
+
+# Install the existing Helm charts in the local cluster.
+platform: local-tools
+    bash scripts/infra.sh platform
+
+# Install browser and Kuma client for evidence capture.
+browser:
+    npm ci --ignore-scripts --no-fund --no-audit
+
+# Install Flux without changing the Codespace.
+bootstrap:
+    bash scripts/flux.sh bootstrap
+
+# Show workload, service and reconciliation status.
+status:
+    bash scripts/flux.sh status
+
+# Build and publish the blue image.
+image-v1:
+    bash scripts/image.sh 1.0.0
+
+# Rebuild the application for the green release.
+image-v2:
+    bash scripts/image.sh 2.0.0
+
+# Open the local dashboard in the foreground.
+dashboard:
+    bash -c 'source scripts/context.sh && kubectl -n monitoring port-forward --address=127.0.0.1 svc/uptime-kuma 3001:3001'
+
+# Reconcile one release via the cluster registry.
+sync phase="green":
+    bash scripts/sync.sh {{quote(phase)}}
+
+# Configure or capture the real local Kuma status page.
+kuma action:
+    bash scripts/kuma.sh {{quote(action)}}
+
+# Verify Flux revisions and measure 400 real requests.
+measure:
+    bash scripts/verify.sh
+
+# Run or resume the local assignment, ending with the green Service.
+run: check cluster platform bootstrap browser
+    bash scripts/rollout.sh
+
+# Collect measured samples for the four phases, without configuration or credentials.
+report:
+    jq -s '.' .state/blue.json .state/prepare.json .state/canary.json .state/green.json > evidence/traffic.json

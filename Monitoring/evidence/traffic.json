@@ -1,0 +1,42 @@
+[
+  {
+    "phase": "blue",
+    "url": "http://172.20.255.223/",
+    "utc": "2026-12-17T19:17:05.979907+00:00",
+    "revision": "sha256:b5d3f561e68770902e51f1333e67d1c4be5f4f12ce1b1a72ae5f7f543b045cb5",
+    "requests": 400,
+    "v1": 400,
+    "v2": 0,
+    "v2_percent": 0.0
+  },
+  {
+    "phase": "prepare",
+    "url": "http://172.20.255.223/",
+    "utc": "2026-12-17T19:17:25.484523+00:00",
+    "revision": "sha256:568a930bda9f2f28981544cb5f13726e9c8c70d807ea9f2dee9444c83895648b",
+    "requests": 400,
+    "v1": 400,
+    "v2": 0,
+    "v2_percent": 0.0
+  },
+  {
+    "phase": "canary",
+    "url": "http://172.20.255.223/",
+    "utc": "2026-12-17T19:17:47.316850+00:00",
+    "revision": "sha256:9fbed7e581a6789c4f9042cad32ad8777783e11d54fd355f6dd41a705f370a86",
+    "requests": 400,
+    "v1": 300,
+    "v2": 100,
+    "v2_percent": 25.0
+  },
+  {
+    "phase": "green",
+    "url": "http://172.20.255.223/",
+    "utc": "2026-12-17T19:18:08.268809+00:00",
+    "revision": "sha256:eec7f54e5033ba6da35ac0bdcdcf5db3ab55cacc47fc0c824418ad2f22d4d00c",
+    "requests": 400,
+    "v1": 0,
+    "v2": 400,
+    "v2_percent": 100.0
+  }
+]

@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: version-v@V@
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      backend: v@V@
+  template:
+    metadata:
+      labels:
+        backend: v@V@
+    spec:
+      containers:
+        - name: version
+          image: localhost:5000/module5/version:v@V@.0.0
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8080
+            periodSeconds: 2
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: version-v@V@
+spec:
+  selector:
+    backend: v@V@
+  ports:
+    - port: 80
+      targetPort: 8080
