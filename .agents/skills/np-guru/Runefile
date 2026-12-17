@@ -1,0 +1,3 @@
+# Create labs/<slug> without overwriting an existing lab.
+new slug:
+    bash scripts/new.sh {{quote(slug)}}

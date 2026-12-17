@@ -1,0 +1,4 @@
+interface:
+  display_name: "DevOps Tutor"
+  short_description: "Вивчай DevOps українською за матеріалами курсу"
+  default_prompt: "Використай $tutor, щоб продовжити навчання з останнього уроку."

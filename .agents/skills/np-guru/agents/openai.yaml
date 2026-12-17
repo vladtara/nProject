@@ -1,0 +1,4 @@
+interface:
+  display_name: "nProject Lab Guru"
+  short_description: "Build course labs with OpenTofu, kind, Flux and Rune"
+  default_prompt: "Use $np-guru to turn my problem description into a working local lab."
