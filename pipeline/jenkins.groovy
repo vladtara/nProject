@@ -25,6 +25,9 @@ pipeline {
           if (!(params.OS in ['linux', 'darwin', 'windows']) || !(params.ARCH in ['amd64', 'arm64'])) {
             error('Unsupported target platform')
           }
+          // The first SCM run has parameter defaults before Jenkins exports shell variables.
+          env.TARGET_OS = params.OS
+          env.TARGET_ARCH = params.ARCH
           env.BINARY = "bin/kbot-${params.OS}-${params.ARCH}" + (params.OS == 'windows' ? '.exe' : '')
           currentBuild.description = "${params.OS}/${params.ARCH}"
         }
@@ -51,11 +54,11 @@ pipeline {
       steps {
         sh '''
           set -eu
-          make build GOOS="$OS" GOARCH="$ARCH"
+          make build GOOS="$TARGET_OS" GOARCH="$TARGET_ARCH"
           test -s "$BINARY"
           go version -m "$BINARY" > build-info.txt
-          grep -F "GOOS=$OS" build-info.txt
-          grep -F "GOARCH=$ARCH" build-info.txt
+          grep -F "GOOS=$TARGET_OS" build-info.txt
+          grep -F "GOARCH=$TARGET_ARCH" build-info.txt
           sha256sum "$BINARY" > "$BINARY.sha256"
         '''
         archiveArtifacts artifacts: "${env.BINARY},${env.BINARY}.sha256", fingerprint: true
