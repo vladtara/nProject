@@ -1,0 +1,15 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: kbot
+spec:
+  sourceRepos:
+    - https://github.com/vladtara/nProject.git
+  destinations:
+    - namespace: np-kbot-cicd
+      server: https://kubernetes.default.svc
+  namespaceResourceWhitelist:
+    - group: apps
+      kind: Deployment
+    - group: ""
+      kind: Secret

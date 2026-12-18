@@ -2,7 +2,14 @@ GO ?= go
 DOCKER ?= docker
 GOOS ?= $(shell $(GO) env GOHOSTOS)
 GOARCH ?= $(shell $(GO) env GOHOSTARCH)
-IMAGE_TAG ?= kbot:local
+CHART := labs/kbot-cicd/helm
+HELM ?= helm
+REGISTRY ?= ghcr.io
+REPOSITORY ?= vladtara/kbot
+APP_VERSION := $(shell awk '/^appVersion:/ {gsub(/"/, "", $$2); print $$2}' $(CHART)/Chart.yaml)
+REVISION ?= $(shell git rev-parse HEAD)
+VERSION ?= v$(APP_VERSION)-$(shell printf '%s' '$(REVISION)' | cut -c1-7)
+IMAGE_TAG ?= $(REGISTRY)/$(REPOSITORY):$(VERSION)-$(GOOS)-$(GOARCH)
 TEST_IMAGE_TAG ?= $(IMAGE_TAG)-test
 
 # Use Docker Desktop's Linux-container mode on macOS and Windows.
@@ -10,7 +17,7 @@ PLATFORM ?= $(shell $(DOCKER) version --format '{{.Server.Os}}/{{.Server.Arch}}'
 BINARY = kbot-$(GOOS)-$(GOARCH)$(if $(filter windows,$(GOOS)),.exe)
 
 .DEFAULT_GOAL := build
-.PHONY: build linux arm macos windows image test clean
+.PHONY: build linux arm macos windows image test clean push chart image-ref
 
 build:
 	mkdir -p bin
@@ -29,8 +36,23 @@ macos:
 windows:
 	$(MAKE) build GOOS=windows
 
+image-ref:
+	printf '%s\n' "$(IMAGE_TAG)"
+
 image:
-	$(DOCKER) build --platform "$(PLATFORM)" --tag "$(IMAGE_TAG)" .
+	$(DOCKER) build --provenance=false --platform "$(GOOS)/$(GOARCH)" --tag "$(IMAGE_TAG)" \
+	  --label "org.opencontainers.image.source=https://github.com/vladtara/nProject" \
+	  --label "org.opencontainers.image.revision=$(REVISION)" .
+
+push:
+	$(DOCKER) push "$(IMAGE_TAG)"
+
+chart:
+	sed -i 's|^  tag: .*|  tag: "$(VERSION)"|' $(CHART)/values.yaml
+	sed -i 's|^  id: .*|  id: "$(IMAGE_ID)"|' $(CHART)/values.yaml
+	$(HELM) lint --strict $(CHART)
+	$(HELM) template kbot $(CHART) | grep -F 'image: "$(IMAGE_TAG)"'
+	$(HELM) package $(CHART) --version "$(APP_VERSION)-g$(shell printf '%s' '$(REVISION)' | cut -c1-7)" --destination $(CHART)/../.state
 
 # Tests execute on the Docker host CPU, without emulation.
 test:

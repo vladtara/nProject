@@ -1,0 +1,86 @@
+name: Kbot CI/CD
+on:
+  push:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kbot-develop
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+    working-directory: labs/kbot-cicd
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image_id: ${{ steps.publish.outputs.image_id }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/kbot-tools
+      - name: Test and build Linux amd64
+        run: rune build
+      - name: Push to GHCR and verify the pulled image
+        id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: rune publish
+      - name: Retain a short-lived copy for the local kind lab
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: kbot-${{ github.sha }}
+          path: labs/kbot-cicd/.state/export/image.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+  promote:
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    outputs:
+      revision: ${{ steps.values.outputs.revision }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: ./.github/actions/kbot-tools
+      - id: values
+        name: Validate, package and commit the chart values
+        env:
+          IMAGE_ID: ${{ needs.image.outputs.image_id }}
+        run: rune promote
+
+  deploy:
+    needs: promote
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ needs.promote.outputs.revision }}
+          persist-credentials: false
+      - uses: ./.github/actions/kbot-tools
+        with:
+          flux: 'true'
+      - name: Provision kind, reconcile Argo CD and test the deployed bot
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: rune run
+      - name: Inspect the disposable cluster on failure
+        if: failure()
+        run: rune status

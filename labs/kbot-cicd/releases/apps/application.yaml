@@ -1,0 +1,27 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kbot
+spec:
+  project: kbot
+  source:
+    repoURL: https://github.com/vladtara/nProject.git
+    targetRevision: develop
+    path: labs/kbot-cicd/helm
+    helm:
+      releaseName: kbot
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: np-kbot-cicd
+  syncPolicy:
+    automated:
+      enabled: true
+      prune: true
+      selfHeal: true
+      allowEmpty: false
+    retry:
+      limit: 4
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 30s

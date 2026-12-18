@@ -1,0 +1,10 @@
+*
+!kbot/
+!kbot/go.mod
+!kbot/go.sum
+!kbot/main.go
+!kbot/cmd/
+!kbot/cmd/*.go
+!kbot/internal/
+!kbot/internal/bot/
+!kbot/internal/bot/*.go

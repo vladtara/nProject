@@ -1,0 +1,8 @@
+{{ if .Values.TELE_TOKEN.existingSecret -}}
+Live polling uses the existing Secret {{ .Values.TELE_TOKEN.existingSecret }}.
+Use one polling replica per token. Test /version in Telegram.
+{{ else -}}
+Demo mode checks /version locally without contacting Telegram.
+For live polling, set TELE_TOKEN.existingSecret to an existing Secret name.
+{{ end -}}
+kubectl -n {{ .Release.Namespace }} logs deployment/{{ .Release.Name }}

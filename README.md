@@ -1,8 +1,31 @@
 # kbot
 
-A Go Telegram bot using [Cobra](https://github.com/spf13/cobra) for its CLI and [Telebot v4](https://pkg.go.dev/gopkg.in/telebot.v4) for Telegram messages. Tasks use [Rune](https://github.com/rune-task-runner/rune), not Make.
+A Go Telegram bot using [Cobra](https://github.com/spf13/cobra) for its CLI and [Telebot v4](https://pkg.go.dev/gopkg.in/telebot.v4) for Telegram messages. CI/CD tasks use [Rune](https://github.com/rune-task-runner/rune) and the root Makefile.
 
-The bot is an independent Go module in `kbot/`. The existing `gohttps/` directory is unrelated and is not built by these tasks.
+## Continuous delivery on develop
+
+[GitHub Actions workflow](.github/workflows/kbot-cicd.yml) · [Lab instructions](labs/kbot-cicd/README.md) · [Helm values](labs/kbot-cicd/helm/values.yaml)
+
+```mermaid
+flowchart TD
+  A[Push to develop] --> B[Actions / Rune / Make test]
+  B --> C[Build with Dockerfile for linux/amd64]
+  C --> D[Run kbot demo and check missing token]
+  D --> E[Push and pull ghcr.io/vladtara/kbot]
+  E --> F[Set image.tag and image.id in Helm values]
+  F --> G[Lint, render and package chart]
+  G --> H[Commit values to develop]
+  H --> I[Argo CD watches labs/kbot-cicd/helm]
+  H --> J[OpenTofu kind and Flux install Argo CD on runner]
+  J --> I
+  I --> K[Sync Kubernetes Deployment]
+  E -->|Pull image| K
+  K --> L[Check Git revision, image ID and /version]
+```
+
+Each code push produces a tag such as `v0.1.0-abcdef1-linux-amd64`. The seven digits
+identify the source commit. The subsequent GitHub Actions commit records the tested
+image in the chart. Argo CD follows that commit and reconciles the bot.
 
 ## Requirements
 
@@ -39,8 +62,8 @@ version - Bot version
 ## Install and run
 
 ```sh
-git clone https://github.com/vladtara/new-project.git
-cd new-project
+git clone https://github.com/vladtara/nProject.git
+cd nProject
 rune deps
 rune check
 rune start
@@ -106,4 +129,4 @@ git commit -m "Add Telegram bot with Cobra, Telebot v4 and Rune tasks"
 git push -u origin HEAD
 ```
 
-Repository: https://github.com/vladtara/new-project
+Repository: https://github.com/vladtara/nProject
