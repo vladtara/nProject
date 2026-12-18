@@ -13,7 +13,7 @@ def require(condition, message):
 
 def check_table():
     names = set()
-    for line in Path("README.md").read_text().splitlines():
+    for line in Path("readme.md").read_text().splitlines():
         if not line.startswith("| app"):
             continue
         name, prompt, description, link = line.strip("| ").split(" | ")

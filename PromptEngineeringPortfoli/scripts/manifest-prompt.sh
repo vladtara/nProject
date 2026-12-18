@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-prompt=$(awk -F ' \\| ' -v name="| $1" '$1 == name {print $2}' README.md)
+prompt=$(awk -F ' \\| ' -v name="| $1" '$1 == name {print $2}' readme.md)
 [[ -n $prompt ]] || { echo "Choose an exact NAME from the portfolio." >&2; exit 2; }
 # Keep the assistant separate from user credentials and Kubernetes contexts.
 tmp=$(mktemp -d)

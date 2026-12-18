@@ -1,0 +1,11 @@
+# Convert the sample Ingress from disk without contacting a cluster.
+gateway:
+    output=$(KUBECONFIG=/dev/null ingress2gateway print --providers=ingress-nginx --input-file gateway/ingress.yaml --no-color) && printf '%s\n' "$output" > gateway/generated.yaml
+
+# Print one AI draft for manual review using a local llama.cpp server.
+prompt name:
+    bash scripts/manifest-prompt.sh {{quote(name)}}
+
+# Check portfolio links, Kubernetes schemas and cross-resource references.
+portfolio:
+    python3 scripts/check-portfolio.py
