@@ -1,0 +1,59 @@
+name: Kbot Helm release
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the verified package as a new GitHub release
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: kbot-helm-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+        working-directory: labs/kbot-release
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: kbot/go.mod
+          cache-dependency-path: kbot/go.sum
+      - name: Install pinned Rune and Flux CLI
+        run: |
+          mkdir -p .tools
+          curl -fsSL --retry 3 https://github.com/rune-task-runner/rune/releases/download/v0.10.0/rune_0.10.0_linux_amd64.tar.gz -o .tools/rune.tar.gz
+          echo '0f1446787d8bc0d9736df1c859609bd5a2aa88664f68f5147e9416500fa1d43f  .tools/rune.tar.gz' | sha256sum -c -
+          tar -xzf .tools/rune.tar.gz -C .tools rune
+          curl -fsSL --retry 3 https://github.com/fluxcd/flux2/releases/download/v2.9.5/flux_2.9.5_linux_amd64.tar.gz -o .tools/flux.tar.gz
+          echo 'b853df82adfd7736f580692f9f734473d571606307139f8fd20c2a80dd1ff473  .tools/flux.tar.gz' | sha256sum -c -
+          tar -xzf .tools/flux.tar.gz -C .tools flux
+          echo "$PWD/.tools" >> "$GITHUB_PATH"
+      - name: Test the bot
+        working-directory: .
+        run: rune check
+      - name: Package and deploy through Flux on a disposable kind cluster
+        run: |
+          rune analyze
+          rune run
+      - name: Publish packages, then install from the public URL
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rune publish
+          rune install-url
+      - name: Inspect failures
+        if: failure()
+        run: rune status

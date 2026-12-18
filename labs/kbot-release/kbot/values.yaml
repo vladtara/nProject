@@ -1,0 +1,18 @@
+image:
+  # Preload the matching GitHub release archive or override with your registry.
+  repository: localhost:5000/vladtara
+  tag: "0.1.0"
+  arch: amd64
+  pullPolicy: IfNotPresent
+
+# Empty existingSecret runs the offline /version demo. Never put a token here.
+TELE_TOKEN:
+  existingSecret: ""
+  key: TELE_TOKEN
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 16Mi
+  limits:
+    memory: 64Mi

@@ -1,0 +1,28 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: kbot
+spec:
+  interval: 1m
+  url: oci://lab-registry.flux-system.svc.cluster.local:5000/charts/kbot
+  insecure: true
+  ref:
+    tag: "0.1.0"
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kbot
+spec:
+  interval: 5m
+  timeout: 3m
+  releaseName: kbot
+  chartRef:
+    kind: OCIRepository
+    name: kbot
+  install:
+    remediation:
+      retries: 2

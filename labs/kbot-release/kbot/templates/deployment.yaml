@@ -1,0 +1,58 @@
+{{- $arch := .Values.image.arch | default "amd64" }}
+{{- if not (has $arch (list "amd64" "arm64")) }}
+{{- fail "image.arch must be amd64 or arm64" }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        app.kubernetes.io/name: {{ .Chart.Name }}
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/os: linux
+        kubernetes.io/arch: {{ $arch }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: {{ .Release.Name }}
+          image: "{{ .Values.image.repository }}/{{ .Chart.Name }}:{{ .Values.image.tag }}-{{ .Values.image.arch | default "amd64" }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: [{{ ternary "start" "demo" (not (empty .Values.TELE_TOKEN.existingSecret)) | quote }}]
+          env:
+            - name: TELE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.TELE_TOKEN.existingSecret | default (printf "%s-demo" .Release.Name) | quote }}
+                  key: {{ required "TELE_TOKEN.key is required" .Values.TELE_TOKEN.key | quote }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          {{- if not .Values.TELE_TOKEN.existingSecret }}
+          readinessProbe:
+            exec:
+              command: ["/kbot", "demo", "--once"]
+            periodSeconds: 15
+            timeoutSeconds: 6
+          {{- end }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}

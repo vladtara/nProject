@@ -59,6 +59,6 @@ func NewRootCommand() *cobra.Command {
 		},
 	}
 	start.Flags().DurationVar(&pollTimeout, "poll-timeout", 10*time.Second, "Telegram long-poll timeout (maximum 1m)")
-	root.AddCommand(start)
+	root.AddCommand(start, newDemoCommand())
 	return root
 }

@@ -15,6 +15,8 @@ func TestCLI(t *testing.T) {
 		wantErr bool
 	}{
 		{"help", []string{"--help"}, "", "start", false},
+		{"demo", []string{"demo", "--once"}, "offline", "Demo reply verified: kbot " + version, false},
+		{"demo refuses credentials", []string{"demo", "--once"}, "wrong", "offline placeholder", true},
 		{"version", []string{"--version"}, "", version, false},
 		{"missing token", []string{"start"}, "", "TELE_TOKEN is required", true},
 		{"blank token", []string{"start"}, "  ", "TELE_TOKEN is required", true},
