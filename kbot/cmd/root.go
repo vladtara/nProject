@@ -13,7 +13,7 @@ import (
 	tele "gopkg.in/telebot.v4"
 )
 
-const version = "0.1.0"
+const version = "0.1.1"
 
 func NewRootCommand() *cobra.Command {
 	var pollTimeout time.Duration

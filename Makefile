@@ -6,7 +6,7 @@ CHART := labs/kbot-cicd/helm
 HELM ?= helm
 REGISTRY ?= ghcr.io
 REPOSITORY ?= vladtara/kbot
-APP_VERSION := $(shell awk '/^appVersion:/ {gsub(/"/, "", $$2); print $$2}' $(CHART)/Chart.yaml)
+APP_VERSION := $(shell awk -F'"' '/^const version = / {print $$2}' kbot/cmd/root.go)
 REVISION ?= $(shell git rev-parse HEAD)
 VERSION ?= v$(APP_VERSION)-$(shell printf '%s' '$(REVISION)' | cut -c1-7)
 IMAGE_TAG ?= $(REGISTRY)/$(REPOSITORY):$(VERSION)-$(GOOS)-$(GOARCH)
@@ -48,6 +48,8 @@ push:
 	$(DOCKER) push "$(IMAGE_TAG)"
 
 chart:
+	printf '%s\n' "$(APP_VERSION)" | grep -Eq '^[0-9]+[.][0-9]+[.][0-9]+$$'
+	sed -i 's|^appVersion: .*|appVersion: "$(APP_VERSION)"|' $(CHART)/Chart.yaml
 	sed -i 's|^  tag: .*|  tag: "$(VERSION)"|' $(CHART)/values.yaml
 	sed -i 's|^  id: .*|  id: "$(IMAGE_ID)"|' $(CHART)/values.yaml
 	$(HELM) lint --strict $(CHART)
