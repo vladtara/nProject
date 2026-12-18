@@ -1,8 +1,8 @@
 image:
   registry: "ghcr.io"
   repository: "vladtara/kbot"
-  tag: "v0.1.0-8bfdeee"
-  id: "sha256:54055acb19d5ba28037aa9618d2597c625dcdddd7d45b48fd1d9ef92a2345a74"
+  tag: "v0.1.1-e4a1b9c"
+  id: "sha256:3cd6e3a928abba7b01a818907ea8a87899542feec522a5d16b5d7febe6cd5940"
   os: linux
   arch: amd64
   pullPolicy: IfNotPresent
