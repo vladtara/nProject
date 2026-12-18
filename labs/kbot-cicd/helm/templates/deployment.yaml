@@ -22,7 +22,6 @@ spec:
         app.kubernetes.io/instance: {{ .Release.Name }}
         app.kubernetes.io/name: {{ .Chart.Name }}
     spec:
-      serviceAccountName: kbot-pull
       automountServiceAccountToken: false
       nodeSelector:
         kubernetes.io/os: {{ .Values.image.os }}

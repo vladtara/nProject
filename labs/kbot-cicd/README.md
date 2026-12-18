@@ -44,14 +44,13 @@ kubectl -n np-kbot-cicd logs deploy/kbot
 3. Job `deploy` створює окремий тимчасовий kind-кластер. Flux встановлює Argo CD
    через OCI та створює AppProject і Application. Argo CD читає `develop` з GitHub.
    Права проєкту обмежені Deployment і Secret у namespace `np-kbot-cicd`.
-   Runner використовує короткочасний токен з `packages: read` для pull з GHCR.
+   Kubernetes самостійно завантажує образ з публічного GHCR. Для розгортання
+   не потрібні персональні токени або збережений kubeconfig.
 
-Локальний кластер залишається після тесту. Для приватного пакета передайте
-`GHCR_TOKEN` з правом читання через захищене середовище під час `rune run`.
-Без нього Rune спочатку пробує Docker pull і, якщо registry вимагає вхід,
-імпортує копію з Actions за SHA та перевіряє ID. Копія доступна сім днів.
-Для наступного приватного образу без токена оновіть локальну гілку та виконайте
-`rune sync` і `rune verify`. Не комітьте секрети, kubeconfig або OpenTofu state.
+Локальний кластер залишається після тесту і самостійно відстежує `develop`.
+Коли workflow оновив тег, виконайте `git pull --ff-only` і `rune verify`,
+щоб звірити активну ревізію з локальною копією. `rune sync` потрібна лише після
+зміни конфігурації платформи або Application. Не комітьте секрети чи OpenTofu state.
 
 ## Telegram і діагностика
 

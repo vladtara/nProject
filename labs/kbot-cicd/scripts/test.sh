@@ -28,5 +28,6 @@ actual=$(docker exec np-kbot-cicd-control-plane crictl inspecti "$image" | jq -e
 echo "Verified $image ($id)"
 version=$(awk '/^appVersion:/ {gsub(/"/,"",$2);print $2}' helm/Chart.yaml)
 bot logs deploy/kbot --tail=10 | grep -Fx "Demo reply verified: kbot $version" | tail -1
+bot exec deployment/kbot -- /kbot demo --once | grep -Fx "Demo reply verified: kbot $version"
 if bot exec deployment/kbot -- /kbot demo --once unexpected >.state/negative.log 2>&1; then exit 1; fi
 grep -Ei 'unknown command|accepts 0 arg' .state/negative.log

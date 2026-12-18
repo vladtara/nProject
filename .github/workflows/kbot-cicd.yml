@@ -36,14 +36,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: rune publish
-      - name: Retain a short-lived copy for the local kind lab
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        with:
-          name: kbot-${{ github.sha }}
-          path: labs/kbot-cicd/.state/export/image.tar.gz
-          if-no-files-found: error
-          retention-days: 7
-          compression-level: 0
 
   promote:
     needs: image
@@ -68,7 +60,6 @@ jobs:
     timeout-minutes: 25
     permissions:
       contents: read
-      packages: read
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -78,9 +69,7 @@ jobs:
         with:
           flux: 'true'
       - name: Provision kind, reconcile Argo CD and test the deployed bot
-        env:
-          GHCR_TOKEN: ${{ github.token }}
         run: rune run
       - name: Inspect the disposable cluster on failure
-        if: failure()
+        if: failure() && hashFiles('labs/kbot-cicd/.state/kubeconfig') != ''
         run: rune status

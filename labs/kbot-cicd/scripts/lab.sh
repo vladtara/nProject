@@ -55,7 +55,7 @@ kubectl get --raw=/readyz >/dev/null
 
 case "$1" in
   bootstrap)
-    curl -fsSL --retry 3 https://github.com/controlplaneio-fluxcd/flux-operator/releases/download/v0.65.0/install.yaml -o .state/operator.yaml
+    curl -fsSL --retry 5 --retry-all-errors --connect-timeout 15 https://github.com/controlplaneio-fluxcd/flux-operator/releases/download/v0.65.0/install.yaml -o .state/operator.yaml
     echo '91b4e9ea07ebc2f515938b85a9118db49ef955235d6ac08d89a51bd2067dd613  .state/operator.yaml' | sha256sum -c -
     kubectl apply --server-side -f .state/operator.yaml
     kubectl -n flux-system rollout status deployment/flux-operator --timeout=180s
@@ -85,10 +85,7 @@ case "$1" in
     render_source "$digest" | kubectl apply -f -
     flux reconcile source oci releases --timeout=3m
     for stage in crds apps; do
-      if [[ $stage == apps ]]; then
-        [[ $1 != platform ]] || exit 0
-        bash scripts/pull.sh
-      fi
+      if [[ $stage == apps && $1 == platform ]]; then exit 0; fi
       render_stage "$stage" | kubectl apply -f -
       flux reconcile kustomization "releases-$stage" --timeout=8m
     done

@@ -9,7 +9,7 @@ if command -v tofu >/dev/null && [[ $(tofu version | head -1) == "OpenTofu v$ver
 fi
 [[ $(uname -sm) == 'Linux x86_64' ]] || { echo "Install OpenTofu $version on this platform." >&2; exit 1; }
 mkdir -p .tools
-curl -fsSL --retry 3 "https://github.com/opentofu/opentofu/releases/download/v$version/tofu_${version}_linux_amd64.zip" -o .tools/tofu.zip
+curl -fsSL --retry 5 --retry-all-errors --connect-timeout 15 "https://github.com/opentofu/opentofu/releases/download/v$version/tofu_${version}_linux_amd64.zip" -o .tools/tofu.zip
 echo '3bbd03884e96daa05e11c94ae3d785ba4506d945993c636868eb9b847e3298ba  .tools/tofu.zip' | sha256sum -c -
 unzip -oq .tools/tofu.zip tofu -d .tools
 .tools/tofu version
