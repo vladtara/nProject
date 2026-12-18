@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ambassador
+  namespace: np-api-canary
+spec:
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 0
+  template:
+    spec:
+      containers:
+        - name: ambassador
+          env:
+            - name: SCOUT_DISABLE
+              value: "1"
+          volumeMounts:
+            - name: pod-info
+              mountPath: /tmp/ambassador-pod-info
+        - name: qa-proxy
+          image: nginx:1.29.3-alpine
+          command: [nginx, -g, "daemon off;"]
+          ports:
+            - name: guarded
+              containerPort: 8181
+          readinessProbe:
+            httpGet:
+              port: guarded
+              path: /healthz
+            periodSeconds: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsUser: 101
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/nginx
+              readOnly: true
+            - name: users
+              mountPath: /etc/qa
+              readOnly: true
+      volumes:
+        - name: pod-info
+          downwardAPI:
+            items:
+              - path: labels
+                fieldRef:
+                  fieldPath: metadata.labels
+        - name: config
+          configMap:
+            name: qa-proxy
+        - name: users
+          secret:
+            secretName: qa-auth
