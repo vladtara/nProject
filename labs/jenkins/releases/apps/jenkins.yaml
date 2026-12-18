@@ -1,0 +1,84 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: jenkins
+spec:
+  interval: 10m
+  url: oci://lab-registry.flux-system.svc.cluster.local:5000/charts/jenkins
+  insecure: true
+  ref:
+    tag: "5.15.18"
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: jenkins
+spec:
+  releaseName: jenkins
+  interval: 10m
+  timeout: 6m
+  chartRef:
+    kind: OCIRepository
+    name: jenkins
+  values:
+    rbac:
+      create: false
+    serviceAccount:
+      automountServiceAccountToken: false
+    agent:
+      enabled: false
+    persistence:
+      size: 5Gi
+    controller:
+      image:
+        registry: docker.io
+        repository: nproject/jenkins
+        tag: 2.580.3-go1.26.8
+        pullPolicy: Never
+      installPlugins: []
+      agentListenerEnabled: false
+      serviceType: ClusterIP
+      sidecars:
+        configAutoReload:
+          enabled: false
+      resources:
+        requests:
+          cpu: 500m
+          memory: 1Gi
+        limits:
+          cpu: "3"
+          memory: 3Gi
+      javaOpts: "-Xms256m -Xmx1024m -Djenkins.install.runSetupWizard=false"
+      JCasC:
+        defaultConfig: false
+        configScripts:
+          local: |
+            jenkins:
+              numExecutors: 1
+              mode: EXCLUSIVE
+              securityRealm:
+                local:
+                  allowsSignup: false
+                  users:
+                    - id: "${chart-admin-username}"
+                      password: "${chart-admin-password}"
+              authorizationStrategy:
+                loggedInUsersCanDoAnything:
+                  allowAnonymousRead: false
+      initScripts:
+        kbot: |
+          import hudson.plugins.git.BranchSpec
+          import hudson.plugins.git.GitSCM
+          import jenkins.model.Jenkins
+          import org.jenkinsci.plugins.workflow.cps.CpsScmFlowDefinition
+          import org.jenkinsci.plugins.workflow.job.WorkflowJob
+
+          def server = Jenkins.get()
+          def job = server.getItem('kbot') ?: server.createProject(WorkflowJob, 'kbot')
+          def scm = new GitSCM('https://github.com/vladtara/nProject.git')
+          scm.branches = [new BranchSpec('*/main')]
+          job.definition = new CpsScmFlowDefinition(scm, 'pipeline/jenkins.groovy')
+          job.save()
