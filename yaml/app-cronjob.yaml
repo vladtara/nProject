@@ -1,0 +1,18 @@
+# Run every five minutes in UTC. Forbid skips a start while the previous Job is active.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: app-cronjob
+spec:
+  schedule: "*/5 * * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            - name: hello
+              image: busybox:1.37.0
+              command: ["echo", "Hello world"]
+          restartPolicy: OnFailure

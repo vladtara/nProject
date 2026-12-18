@@ -1,0 +1,27 @@
+# Requires a bound writable PVC and bucket read access. Extra local files are retained.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: app-job-rsync
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: sync
+          image: gcr.io/google.com/cloudsdktool/google-cloud-cli:596.0.0-stable
+          command:
+            - gcloud
+            - storage
+            - rsync
+            - gs://example-campaign-assets/
+            - /data/input
+            - --recursive
+          volumeMounts:
+            - name: data-input
+              mountPath: /data/input
+      volumes:
+        - name: data-input
+          persistentVolumeClaim:
+            claimName: campaign-assets
